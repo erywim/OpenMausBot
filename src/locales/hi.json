@@ -3729,6 +3729,8 @@
   "settings.notificationSounds.play": "सूचना ध्वनियाँ",
   "settings.notificationSounds.title": "सूचना ध्वनियाँ",
   "settings.openAtLogin.failed": "इसे बदला नहीं जा सका। फिर से कोशिश करें, या सिस्टम सेटिंग्स में लॉगिन आइटम देखें।",
+  "settings.openAtLogin.startHidden.title": "पृष्ठभूमि में शुरू करें",
+  "settings.openAtLogin.startHidden.subtitle": "साइन इन करने पर बिना विंडो के खोलें, ताकि बॉट और रूटीन चुपचाप शुरू हो जाएँ। ज़रूरत पड़ने पर विंडो खोलें।",
   "settings.openAtLogin.title": "लॉगिन पर खोलें",
   "settings.pinnedCircles.title": "पिन किए बॉट्स गोलों के रूप में",
   "settings.profile.awayEmails": "जब मैं दूर रहूँ तो मुझे ईमेल करें",

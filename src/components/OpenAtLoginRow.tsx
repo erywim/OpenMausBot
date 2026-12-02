@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
 import { SettingRow, Switch } from "./SettingsPrimitives";
 
-type OpenAtLogin = { available: boolean; on: boolean };
+type OpenAtLogin = { available: boolean; on: boolean; startHidden?: boolean };
 
 export function OpenAtLoginRow({ simple = false }: { simple?: boolean }) {
   const bridge = window.ogb?.openAtLogin;
   const [state, setState] = useState<OpenAtLogin | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [hiddenBusy, setHiddenBusy] = useState(false);
+  const [hiddenFailed, setHiddenFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     void bridge?.state().then((next) => { if (alive) setState(next); }).catch(() => {});
@@ -19,8 +21,24 @@ export function OpenAtLoginRow({ simple = false }: { simple?: boolean }) {
     setBusy(true); setFailed(false);
     void bridge.set(on).then(setState, () => setFailed(true)).finally(() => setBusy(false));
   };
-  return <SettingRow title={t("settings.openAtLogin.title")} subtitle={t(simple ? "settings.simple.openAtLogin" : "settings.openAtLogin.subtitle")}
-    message={failed ? <span role="alert" className="text-danger">{t("settings.openAtLogin.failed")}</span> : undefined}>
-    <Switch checked={state.on} disabled={busy} aria-label={t("settings.openAtLogin.title")} onClick={() => set(!state.on)} />
-  </SettingRow>;
+  const setHidden = (on: boolean) => {
+    if (!bridge.setStartHidden) return;
+    setHiddenBusy(true); setHiddenFailed(false);
+    void bridge.setStartHidden(on).then(setState, () => setHiddenFailed(true)).finally(() => setHiddenBusy(false));
+  };
+  return (
+    <>
+      <SettingRow title={t("settings.openAtLogin.title")} subtitle={t(simple ? "settings.simple.openAtLogin" : "settings.openAtLogin.subtitle")}
+        message={failed ? <span role="alert" className="text-danger">{t("settings.openAtLogin.failed")}</span> : undefined}>
+        <Switch checked={state.on} disabled={busy} aria-label={t("settings.openAtLogin.title")} onClick={() => set(!state.on)} />
+      </SettingRow>
+      {bridge.setStartHidden && state.on && (
+        <SettingRow title={t("settings.openAtLogin.startHidden.title")} subtitle={t("settings.openAtLogin.startHidden.subtitle")}
+          message={hiddenFailed ? <span role="alert" className="text-danger">{t("settings.openAtLogin.failed")}</span> : undefined}>
+          <Switch checked={state.startHidden === true} disabled={hiddenBusy} aria-label={t("settings.openAtLogin.startHidden.title")}
+            onClick={() => setHidden(state.startHidden !== true)} />
+        </SettingRow>
+      )}
+    </>
+  );
 }

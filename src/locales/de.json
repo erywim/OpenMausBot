@@ -4189,6 +4189,8 @@
   "settings.notificationSounds.play": "Mitteilungstöne",
   "settings.notificationSounds.title": "Mitteilungstöne",
   "settings.openAtLogin.failed": "Das ging nicht. Versuch es noch einmal oder prüf die Anmeldeobjekte in deinen Systemeinstellungen.",
+  "settings.openAtLogin.startHidden.title": "Im Hintergrund starten",
+  "settings.openAtLogin.startHidden.subtitle": "Beim Anmelden ohne Fenster öffnen, damit Bots und Routinen still starten. Öffne das Fenster, wenn du es brauchst.",
   "settings.openAtLogin.title": "Beim Anmelden öffnen",
   "settings.pinnedCircles.title": "Angeheftete Bots als Kreise",
   "settings.profile.awayEmails": "Mail an mich, wenn ich weg bin",

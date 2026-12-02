@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { autostartEntry, createOpenAtLogin, installOpenAtLogin } from "./open-at-login.mjs";
+import { autostartEntry, createOpenAtLogin, HIDDEN_ARG, installOpenAtLogin } from "./open-at-login.mjs";
 
 /** Electron's login item API on macOS and Windows: one item per name, as Windows keeps one Run entry per name. */
 function fakeApp({ openAtLogin = false, isPackaged = true } = {}) {
@@ -88,7 +88,7 @@ test("Windows: Settings shows on while Windows already starts the app, even from
   const login = createOpenAtLogin({ app, file: path.join(dir, "win.json"), platform: "win32", home: dir, argv: ["OpenMausBot.exe"] });
   const handlers = new Map();
   installOpenAtLogin({ ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) }, guard: (_channel, handler) => handler, loginItem: login, changed: () => {} });
-  assert.deepEqual(await handlers.get("open-at-login:state")({}), { available: true, on: true });
+  assert.deepEqual(await handlers.get("open-at-login:state")({}), { available: true, on: true, startHidden: false });
   app.items.get("electron.app.OpenMausBot").enabled = false;
   assert.equal(login.chosen(), false, "an entry turned off in Task Manager starts nothing");
 });
@@ -121,6 +121,50 @@ test("Linux: the person's autostart entry has no hidden flag and no lending mark
   assert.equal(existsSync(entry), false);
 });
 
+test("macOS: the person's own item can start the app out of sight, and the choice is kept while Open at login is off", async t => {
+  const dir = await temp(t);
+  const app = fakeApp();
+  const login = createOpenAtLogin({ app, file: path.join(dir, "mac.json"), platform: "darwin", home: dir });
+  login.choose(true);
+  app.wasOpenedAtLogin = true;
+  assert.equal(login.startedHidden(), false, "the person's item opens the window by default");
+  login.chooseStartHidden(true);
+  assert.equal(login.startHidden(), true);
+  assert.equal(login.startedHidden(), true, "the person's item now starts out of sight");
+  login.choose(false);
+  assert.equal(login.startHidden(), true, "the choice is kept while Open at login is off");
+  login.chooseStartHidden(false);
+  assert.equal(login.startHidden(), false);
+});
+
+test("Windows: the person's item carries the hidden flag only while the choice is on", async t => {
+  const dir = await temp(t);
+  const app = windowsApp();
+  const login = createOpenAtLogin({ app, file: path.join(dir, "win.json"), platform: "win32", home: dir, argv: ["OpenMausBot.exe"] });
+  login.chooseStartHidden(true);
+  login.choose(true);
+  assert.deepEqual(app.items.get("OpenMausBot at login"), { args: [HIDDEN_ARG], enabled: true });
+  login.chooseStartHidden(false);
+  assert.deepEqual(app.items.get("OpenMausBot at login"), { args: [], enabled: true });
+  login.chooseStartHidden(true);
+  assert.deepEqual(app.items.get("OpenMausBot at login"), { args: [HIDDEN_ARG], enabled: true });
+  assert.equal(login.startedHidden(), false, "this launch was not started with the flag");
+});
+
+test("Linux: the person's autostart entry can start hidden without becoming lending's", async t => {
+  const dir = await temp(t);
+  const config = path.join(dir, "config");
+  const entry = path.join(config, "autostart", "openmausbot.desktop");
+  const exec = "/home/me/OpenMausBot.AppImage";
+  const login = createOpenAtLogin({ app: fakeApp(), file: path.join(dir, "linux.json"), platform: "linux", home: dir, env: { XDG_CONFIG_HOME: config, APPIMAGE: exec } });
+  login.chooseStartHidden(true);
+  login.choose(true);
+  assert.equal(await readFile(entry, "utf8"), autostartEntry(exec, { lending: false, hidden: true }));
+  assert.doesNotMatch(await readFile(entry, "utf8"), /X-OpenMausBot-Lending/);
+  login.chooseStartHidden(false);
+  assert.equal(await readFile(entry, "utf8"), autostartEntry(exec, { lending: false }));
+});
+
 test("a build that cannot add a login item offers no switch and changes nothing", async t => {
   const dir = await temp(t);
   const app = fakeApp({ isPackaged: false });
@@ -128,12 +172,14 @@ test("a build that cannot add a login item offers no switch and changes nothing"
   const handlers = new Map();
   let redraws = 0;
   installOpenAtLogin({ ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) }, guard: (_channel, handler) => handler, loginItem: login, changed: () => redraws++ });
-  assert.deepEqual(await handlers.get("open-at-login:state")({}), { available: false, on: false });
+  assert.deepEqual(await handlers.get("open-at-login:state")({}), { available: false, on: false, startHidden: false });
   await handlers.get("open-at-login:set")({}, true);
   assert.equal(app.getLoginItemSettings().openAtLogin, false);
   const packaged = createOpenAtLogin({ app: fakeApp(), file: path.join(dir, "mac.json"), platform: "darwin", home: dir });
   installOpenAtLogin({ ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) }, guard: (_channel, handler) => handler, loginItem: packaged, changed: () => redraws++ });
-  assert.deepEqual(await handlers.get("open-at-login:set")({}, true), { available: true, on: true });
-  assert.deepEqual(await handlers.get("open-at-login:set")({}, "yes"), { available: true, on: false }, "only a real true turns it on");
+  assert.deepEqual(await handlers.get("open-at-login:set")({}, true), { available: true, on: true, startHidden: false });
+  assert.deepEqual(await handlers.get("open-at-login:set")({}, "yes"), { available: true, on: false, startHidden: false }, "only a real true turns it on");
+  assert.deepEqual(await handlers.get("open-at-login:set-start-hidden")({}, true), { available: true, on: false, startHidden: true });
+  assert.deepEqual(await handlers.get("open-at-login:set-start-hidden")({}, "yes"), { available: true, on: false, startHidden: false }, "only a real true turns it on");
   assert.equal(redraws, 3, "the app menu's item is drawn again after each change");
 });

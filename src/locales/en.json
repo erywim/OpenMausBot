@@ -2220,6 +2220,8 @@
   "settings.openAtLogin.title": "Open at login",
   "settings.openAtLogin.subtitle": "Open {app} when you sign in to this computer, so your bots and routines are ready without opening it yourself.",
   "settings.openAtLogin.failed": "Could not change this. Try again, or check Login Items in your system settings.",
+  "settings.openAtLogin.startHidden.title": "Start in the background",
+  "settings.openAtLogin.startHidden.subtitle": "Open without a window when you sign in, so bots and routines start quietly. Open the window when you need it.",
   "settings.updatesConsent.title": "Product updates by email",
   "settings.updatesConsent.subtitle": "New features and tips, about twice a month. You can unsubscribe any time.",
   "settings.updatesConsent.to": "Sent to {email}.",

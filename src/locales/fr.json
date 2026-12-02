@@ -3877,6 +3877,8 @@
   "settings.notificationSounds.play": "Sons de notification",
   "settings.notificationSounds.title": "Sons de notification",
   "settings.openAtLogin.failed": "Impossible de modifier ceci. Réessayez, ou vérifiez les éléments d'ouverture dans les réglages du système.",
+  "settings.openAtLogin.startHidden.title": "Démarrer en arrière-plan",
+  "settings.openAtLogin.startHidden.subtitle": "Ouvre sans fenêtre à la connexion, pour que les bots et les routines démarrent discrètement. Ouvre la fenêtre quand tu en as besoin.",
   "settings.openAtLogin.title": "Ouvrir à la connexion",
   "settings.pinnedCircles.title": "Bots épinglés en cercles",
   "settings.profile.awayEmails": "M'écrire quand je suis absent",

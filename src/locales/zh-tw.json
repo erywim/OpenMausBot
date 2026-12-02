@@ -1913,6 +1913,8 @@
   "settings.openAtLogin.title": "登入時開啟",
   "settings.openAtLogin.subtitle": "登入這台電腦時開啟 {app}，讓你的機器人和例行工作不必手動開啟就能準備就緒。",
   "settings.openAtLogin.failed": "無法變更。請再試一次，或檢查系統設定中的登入項目。",
+  "settings.openAtLogin.startHidden.title": "在背景中啟動",
+  "settings.openAtLogin.startHidden.subtitle": "登入時不開啟視窗，讓機器人和例行工作安靜啟動。需要時再開啟視窗。",
   "settings.updatesConsent.title": "以電子郵件接收產品更新",
   "settings.updatesConsent.subtitle": "新功能和小技巧，大約每月兩次。你可以隨時取消訂閱。",
   "settings.updatesConsent.to": "寄送至 {email}。",

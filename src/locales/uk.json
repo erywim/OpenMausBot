@@ -4156,6 +4156,8 @@
   "settings.notificationSounds.play": "Звуки сповіщень",
   "settings.notificationSounds.title": "Звуки сповіщень",
   "settings.openAtLogin.failed": "Не вдалося змінити. Спробуйте ще раз або перевірте об’єкти входу в системних налаштуваннях.",
+  "settings.openAtLogin.startHidden.title": "Запускати у фоні",
+  "settings.openAtLogin.startHidden.subtitle": "Відкривати без вікна під час входу, щоб боти й рутини запускалися тихо. Відкрийте вікно, коли потрібно.",
   "settings.openAtLogin.title": "Відкривати під час входу",
   "settings.pinnedCircles.title": "Закріплені боти як кружечки",
   "settings.profile.awayEmails": "Писати мені, коли мене немає",

@@ -12,8 +12,8 @@ const CHOSEN_NAME = "OpenMausBot at login";
 /** Desktop Entry Exec quoting: the path in double quotes, with ", `, $ and \ escaped. */
 const quoted = (value) => `"${value.replace(/["`$\\]/g, (match) => `\\${match}`)}"`;
 
-export function autostartEntry(exec, { lending = true } = {}) {
-  return ["[Desktop Entry]", "Type=Application", "Name=OpenMausBot", `Exec=${quoted(exec)}${lending ? ` ${HIDDEN_ARG}` : ""}`, "NoDisplay=true",
+export function autostartEntry(exec, { lending = true, hidden = lending } = {}) {
+  return ["[Desktop Entry]", "Type=Application", "Name=OpenMausBot", `Exec=${quoted(exec)}${hidden ? ` ${HIDDEN_ARG}` : ""}`, "NoDisplay=true",
     "X-GNOME-Autostart-enabled=true", ...(lending ? [MARK] : []), ""].join("\n");
 }
 
@@ -32,6 +32,8 @@ export function createOpenAtLogin({ app, file, platform = process.platform, env 
   const store = (fields) => { try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ ...saved(), ...fields })); } catch {} };
   const added = () => saved().added === true;
   const remember = (value) => store({ added: value });
+  /** Keep the person's own item out of sight when it starts the app, so a machine that runs bots all day can boot without a window. */
+  const startHidden = () => saved().startHidden === true;
   /** Electron 43.7 on Windows: `openAtLogin` compares the Run entry's arguments with the `args` asked about (none by
    * default), so lending's `--omb-hidden` entry reads as off; `launchItems` lists the entries that start this executable,
    * each with its name, arguments and whether Task Manager has it enabled. */
@@ -44,12 +46,12 @@ export function createOpenAtLogin({ app, file, platform = process.platform, env 
     if (platform === "linux") {
       if (on) {
         fs.mkdirSync(path.dirname(autostart), { recursive: true });
-        fs.writeFileSync(autostart, autostartEntry(env.APPIMAGE || execPath, { lending: false }));
+        fs.writeFileSync(autostart, autostartEntry(env.APPIMAGE || execPath, { lending: false, hidden: startHidden() }));
       } else if (!ours()) fs.rmSync(autostart, { force: true });
       return;
     }
     if (platform === "win32") {
-      if (on) app.setLoginItemSettings({ openAtLogin: true, args: [], name: CHOSEN_NAME });
+      if (on) app.setLoginItemSettings({ openAtLogin: true, args: startHidden() ? [HIDDEN_ARG] : [], name: CHOSEN_NAME });
       else for (const item of windowsStartsApp()) app.setLoginItemSettings({ openAtLogin: false, args: item.args ?? [], name: item.name });
       store({ declined: !on });
       return;
@@ -93,6 +95,22 @@ export function createOpenAtLogin({ app, file, platform = process.platform, env 
       choose(on);
       whenChosen();
     },
+    /** The person's own item starts the app out of sight. Kept while Open at login is off, for the next time it is on. */
+    chooseStartHidden(on) {
+      const want = on === true;
+      store({ startHidden: want });
+      if (!app.isPackaged) return;
+      try {
+        if (platform === "linux") {
+          if (fs.existsSync(autostart) && !ours()) fs.writeFileSync(autostart, autostartEntry(env.APPIMAGE || execPath, { lending: false, hidden: want }));
+        } else if (platform === "win32") {
+          if (windowsStartsApp().some((item) => item.name === CHOSEN_NAME)) {
+            app.setLoginItemSettings({ openAtLogin: true, args: want ? [HIDDEN_ARG] : [], name: CHOSEN_NAME });
+          }
+        }
+      } catch {}
+    },
+    startHidden,
     /** Called after each `choose`: the person has taken the item over from the always-on home. */
     whenChosen(listener) { whenChosen = listener; },
     /** While the always-on home is on, lending stopping leaves the item, whoever added it. */
@@ -134,7 +152,8 @@ export function createOpenAtLogin({ app, file, platform = process.platform, env 
     },
     startedHidden() {
       if (platform === "darwin") {
-        try { return app.getLoginItemSettings().wasOpenedAtLogin === true && added(); } catch { return false; }
+        // A macOS login item carries no arguments: the saved choice, not the item, says whether this launch stays out of sight.
+        try { return app.getLoginItemSettings().wasOpenedAtLogin === true && (added() || startHidden()); } catch { return false; }
       }
       return argv.includes(HIDDEN_ARG);
     },
@@ -145,7 +164,8 @@ export function createOpenAtLogin({ app, file, platform = process.platform, env 
 /** Settings' switch, on this computer's own page or My Cloud's page once it is home (`guard`); `changed` redraws the
  * app menu's item. */
 export function installOpenAtLogin({ ipcMain, guard, loginItem, changed }) {
-  const state = () => ({ available: loginItem.available(), on: loginItem.chosen() });
+  const state = () => ({ available: loginItem.available(), on: loginItem.chosen(), startHidden: loginItem.startHidden() });
   ipcMain.handle("open-at-login:state", guard("open-at-login:state", state));
   ipcMain.handle("open-at-login:set", guard("open-at-login:set", (_event, on) => { loginItem.choose(on === true); changed(); return state(); }));
+  ipcMain.handle("open-at-login:set-start-hidden", guard("open-at-login:set-start-hidden", (_event, on) => { loginItem.chooseStartHidden(on === true); return state(); }));
 }

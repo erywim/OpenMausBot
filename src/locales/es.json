@@ -6504,6 +6504,8 @@
   "settings.followUp.title": "Enviar mientras un bot trabaja",
   "settings.language.subtitleComplete": "La app sigue el idioma del sistema salvo que elijas uno aquí.",
   "settings.openAtLogin.failed": "No se pudo cambiar. Inténtalo de nuevo o revisa los ítems de inicio en los ajustes del sistema.",
+  "settings.openAtLogin.startHidden.title": "Iniciar en segundo plano",
+  "settings.openAtLogin.startHidden.subtitle": "Abre sin ventana al iniciar sesión, para que los bots y las rutinas arranquen en silencio. Abre la ventana cuando la necesites.",
   "settings.openAtLogin.title": "Abrir al iniciar sesión",
   "settings.profile.awayEmails": "Avísame por email cuando no esté",
   "settings.savedSteps.title": "Repetir tareas del ordenador sin IA",
